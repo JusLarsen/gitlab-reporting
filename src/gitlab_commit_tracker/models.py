@@ -2,12 +2,12 @@
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import List
 
 
 @dataclass
 class User:
     """User information from reference file."""
+
     username: str
     resource_category: str
     team: str
@@ -16,6 +16,7 @@ class User:
 @dataclass
 class MergeRequest:
     """Merge request data from GitLab API."""
+
     author_username: str
     project_name: str
     target_branch: str
@@ -25,6 +26,7 @@ class MergeRequest:
 @dataclass
 class CommitRecord:
     """Final CSV record combining user info and merge request data."""
+
     developer: str
     project: str
     branch: str
@@ -32,10 +34,11 @@ class CommitRecord:
     team: str
     merged_feature: int  # Always 1 per the spec
     merged_date: str  # YYYY-MM-DD format
+    quarter: str  # YYYY-QN format
 
 
 @dataclass
 class UsersConfig:
     """Configuration structure for users.json file."""
-    users: List[User]
 
+    users: list[User]

@@ -50,8 +50,10 @@ dmypy.json
 
 # Output files
 *.csv
-gitlab_commits.csv
+outputs/
 
 # Sensitive files
+.env
 .env.local
+!.env.example
 users.json

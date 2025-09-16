@@ -14,41 +14,94 @@ uv sync
 uv sync --extra dev
 ```
 
-## Usage
+## Configuration
 
-### Basic Usage
+### Environment Variables
+
+The easiest way to configure the tool is with a `.env` file. Copy the example and customize:
 
 ```bash
-# Generate report for a date range
-uv run gitlab-commit-tracker --token YOUR_TOKEN --date-from 2024-04-01 --date-to 2024-06-30
+cp .env.example .env
+# Edit .env with your GitLab token and preferred defaults
+```
 
-# Use environment variable for token
-export GITLAB_TOKEN="your_token_here"
-uv run gitlab-commit-tracker --date-from 2024-01-01 --date-to 2024-12-31
+Your `.env` file can contain:
+
+```bash
+# Required: GitLab Personal Access Token
+GITLAB_TOKEN=your_gitlab_token_here
+
+# Optional: Default date range
+GITLAB_DATE_FROM=2024-01-01
+GITLAB_DATE_TO=2024-12-31
+
+# Optional: Default file paths
+GITLAB_USERS_FILE=users.json
+GITLAB_OUTPUT_FILE=outputs/gitlab_commits.csv
+
+# Optional: Enable verbose logging
+GITLAB_VERBOSE=true
+```
+
+### Usage
+
+Once configured with a `.env` file, you can run without any arguments:
+
+```bash
+# First run: auto-discovers users and creates users.json
+uv run gitlab-commit-tracker
+
+# Edit users.json to add resource categories and teams, then:
+# Second run: generates the actual CSV report
+uv run gitlab-commit-tracker
+
+# Override specific options
+uv run gitlab-commit-tracker --date-from 2024-04-01 --date-to 2024-06-30
+
+# Or use command line arguments directly
+uv run gitlab-commit-tracker --token YOUR_TOKEN --date-from 2024-04-01 --date-to 2024-06-30
 ```
 
 ### Options
 
-- `--token`: GitLab personal access token (or set `GITLAB_TOKEN` environment variable)
-- `--date-from`: Start date in YYYY-MM-DD format
-- `--date-to`: End date in YYYY-MM-DD format
-- `--users-file`: Path to users JSON file (default: `users.json`)
-- `--output`: Output CSV file path (default: `gitlab_commits.csv`)
+All options can be set via command line arguments or environment variables:
+
+- `--token` / `GITLAB_TOKEN`: GitLab personal access token
+- `--date-from` / `GITLAB_DATE_FROM`: Start date in YYYY-MM-DD format
+- `--date-to` / `GITLAB_DATE_TO`: End date in YYYY-MM-DD format
+- `--users-file` / `GITLAB_USERS_FILE`: Path to users JSON file (default: `users.json`)
+- `--output` / `GITLAB_OUTPUT_FILE`: Output CSV file path (default: `outputs/gitlab_commits.csv`)
 - `--discover-users`: Discover all accessible users and output to JSON
-- `--verbose`: Enable verbose logging
+- `--verbose` / `GITLAB_VERBOSE`: Enable verbose logging
 
 ### User Discovery
 
-To discover users that you have access to:
+To discover users from your accessible projects and groups:
 
 ```bash
-uv run gitlab-commit-tracker --token YOUR_TOKEN --discover-users
+uv run gitlab-commit-tracker --discover-users
 ```
 
-This will create a `discovered_users.json` file that you can modify to create your users configuration.
+This will create an `outputs/discovered_users.json` file with users from:
+- Projects you are a member of
+- Groups you have access to
+
+**Note**: The tool now discovers *relevant* users from your accessible projects and groups, not random public users.
 
 ### Users Configuration
 
+The tool can automatically discover and create your `users.json` file:
+
+#### **Automatic Setup (Recommended)**
+```bash
+# Just run the tool - it will auto-discover users if users.json doesn't exist
+uv run gitlab-commit-tracker
+
+# Edit the generated users.json to add resource categories and teams
+# Then run again to generate the report
+```
+
+#### **Manual Setup**
 Create a `users.json` file with the following structure:
 
 ```json
@@ -63,10 +116,15 @@ Create a `users.json` file with the following structure:
       "username": "jane.smith",
       "resource_category": "Contractor",
       "team": "Backend"
+    },
+    {
+      "username": "minimal.user"
     }
   ]
 }
 ```
+
+**Note**: Only `username` is required. If `resource_category` or `team` are not provided, they will default to "Unknown".
 
 See `users.json.example` for a complete example.
 

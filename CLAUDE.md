@@ -8,7 +8,7 @@ This is a Python CLI tool called **GitLab Commit Tracker** that generates CSV re
 
 ## Development Environment
 
-- **Language**: Python 3.8+
+- **Language**: Python 3.10+
 - **Package Manager**: uv (modern Python package manager)
 - **Project Structure**: Standard Python package with pyproject.toml
 
@@ -18,14 +18,24 @@ This is a Python CLI tool called **GitLab Commit Tracker** that generates CSV re
 # Install dependencies
 uv sync
 
-# Run the CLI tool (once implemented)
-uv run gitlab-commit-tracker --token $GITLAB_TOKEN --date-from 2024-04-01 --date-to 2024-06-30
+# Set up configuration (copy and edit .env file)
+cp .env.example .env
 
-# Run with different options
-uv run gitlab-commit-tracker --token $TOKEN --users-file users.json --output report.csv --date-from 2024-01-01 --date-to 2024-12-31
+# First run: auto-discovers users and creates users.json
+uv run gitlab-commit-tracker
 
-# Discover users mode
-uv run gitlab-commit-tracker --token $TOKEN --discover-users
+# Edit users.json to add resource categories and teams, then:
+# Second run: generates the actual CSV report
+uv run gitlab-commit-tracker
+
+# Override specific options
+uv run gitlab-commit-tracker --date-from 2024-04-01 --date-to 2024-06-30
+
+# Run with all command line arguments
+uv run gitlab-commit-tracker --token $GITLAB_TOKEN --date-from 2024-04-01 --date-to 2024-06-30 --output outputs/custom_report.csv
+
+# Discover users mode (finds users from your accessible projects/groups)
+uv run gitlab-commit-tracker --discover-users
 
 # Run tests (when implemented)
 uv run pytest
@@ -70,10 +80,15 @@ john.doe,my-project,main,Employee,Mobile,1,2024-04-15
       "username": "john.doe",
       "resource_category": "Employee",
       "team": "Mobile"
+    },
+    {
+      "username": "minimal.user"
     }
   ]
 }
 ```
+
+**Note**: Only `username` is required. Missing `resource_category` or `team` fields default to "Unknown".
 
 ### GraphQL Query Pattern
 The core query structure should follow this working pattern from the spec:

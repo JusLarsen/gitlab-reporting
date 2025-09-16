@@ -19,6 +19,9 @@
       "username": "alice.johnson",
       "resource_category": "Employee",
       "team": "DevOps"
+    },
+    {
+      "username": "minimal.user"
     }
   ]
 }
