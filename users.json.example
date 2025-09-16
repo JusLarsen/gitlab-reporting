@@ -1,0 +1,24 @@
+{
+  "users": [
+    {
+      "username": "john.doe",
+      "resource_category": "Employee",
+      "team": "Mobile"
+    },
+    {
+      "username": "jane.smith",
+      "resource_category": "Contractor",
+      "team": "Backend"
+    },
+    {
+      "username": "bob.wilson",
+      "resource_category": "Employee",
+      "team": "Frontend"
+    },
+    {
+      "username": "alice.johnson",
+      "resource_category": "Employee",
+      "team": "DevOps"
+    }
+  ]
+}
