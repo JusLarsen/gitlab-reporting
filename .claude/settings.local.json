@@ -12,7 +12,8 @@
       "Bash(find:*)",
       "Bash(git commit:*)",
       "Bash(python test:*)",
-      "Bash(git checkout:*)"
+      "Bash(git checkout:*)",
+      "Bash(uv add:*)"
     ],
     "deny": [],
     "ask": []
