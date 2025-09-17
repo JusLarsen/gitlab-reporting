@@ -49,6 +49,8 @@ no_implicit_optional = true
 
 [dependency-groups]
 dev = [
+    "mypy>=1.18.1",
     "pytest-cov>=7.0.0",
     "ruff>=0.13.0",
+    "types-python-dateutil>=2.9.0.20250822",
 ]

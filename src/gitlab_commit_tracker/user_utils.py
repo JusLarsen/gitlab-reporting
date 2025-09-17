@@ -22,7 +22,10 @@ def load_users_from_file(file_path: str = "users.json") -> list[dict[str, Any]]:
         if "users" not in data:
             raise ConfigurationError("Users file must contain 'users' array")
 
-        return data["users"]
+        users_data = data["users"]
+        if not isinstance(users_data, list):
+            raise ConfigurationError("Users field must be an array")
+        return users_data
 
     except FileNotFoundError:
         raise ConfigurationError(f"Users file not found: {file_path}")
