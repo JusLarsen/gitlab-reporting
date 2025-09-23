@@ -103,8 +103,8 @@ def main():
             activity = fetcher.get_user_activity(user_info["id"])
             print(f"\nRecent activity ({len(activity)} events):")
             for event in activity[:5]:  # Show first 5 events
-                action_name = event.get('action_name', 'unknown')
-                created_at = event.get('created_at', 'unknown')
+                action_name = event.get("action_name", "unknown")
+                created_at = event.get("created_at", "unknown")
                 print(f"- {action_name} on {created_at}")
         else:
             print(f"User '{username}' not found")
