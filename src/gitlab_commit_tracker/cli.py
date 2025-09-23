@@ -6,11 +6,13 @@ import sys
 import traceback
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import click
 from dateutil.parser import parse as parse_date
 from dotenv import load_dotenv
 
+from .config_loader import ConfigLoader
 from .data_processor import DataProcessor
 from .exceptions import GitLabTrackerError
 from .gitlab_client import GitLabClient
@@ -116,22 +118,140 @@ def _handle_missing_users_file(client: GitLabClient, users_path: Path) -> None:
     click.echo(f"Please edit {users_path} to add resource_category and team info, then re-run.")
 
 
-def _process_and_generate_report(
+def _process_single_user(
+    client: GitLabClient,
+    username: str,
+    start_date: date,
+    end_date: date,
+    merges_output: str,
+    commits_output: str,
+    merges_only: bool,
+    commits_only: bool,
+    groups_config: list[dict[str, Any]] | None,
+    verbose: bool,
+) -> None:
+    """Process and generate reports for a single user without users.json file."""
+    from .models import User
+
+    processor = DataProcessor(client, verbose=verbose)
+
+    # Create a temporary user with unknown resource category and team
+    single_user_data = User(username=username, resource_category="Unknown", team="Unknown")
+
+    # Determine what to generate
+    generate_merges = not commits_only
+    generate_commits = not merges_only
+
+    if generate_merges:
+        # Get merge requests for single user
+        merge_requests = client.get_merge_requests_sync([username], start_date, end_date)
+
+        # Transform to records
+        merge_records = []
+        for mr in merge_requests:
+            record = processor.transformer.merge_request_to_record(mr, single_user_data)
+            merge_records.append(record)
+
+        processor.write_csv(merge_records, Path(merges_output))
+        click.echo(
+            f"Successfully generated {merges_output} with "
+            f"{len(merge_records)} merge records for {username}"
+        )
+
+    if generate_commits:
+        # Get commits for single user
+        commits = client.get_commits_sync([username], start_date, end_date, groups_config)
+
+        # Transform to records
+        commit_records = []
+        for commit in commits:
+            record = processor.transformer.commit_to_record(commit, single_user_data)
+            commit_records.append(record)
+
+        processor.write_commit_csv(commit_records, Path(commits_output))
+        click.echo(
+            f"Successfully generated {commits_output} with "
+            f"{len(commit_records)} commit records for {username}"
+        )
+
+
+def _process_and_generate_reports(
     client: GitLabClient,
     users_path: Path,
     start_date: date,
     end_date: date,
-    output: str,
+    merges_output: str,
+    commits_output: str,
+    merges_only: bool,
+    commits_only: bool,
+    group_list: list[str] | None,
     verbose: bool,
 ) -> None:
-    """Process merge requests and generate CSV report."""
+    """Process merge requests and/or commits and generate CSV reports (legacy function)."""
     processor = DataProcessor(client, verbose=verbose)
-    records = processor.process_merge_requests(
-        users_file=users_path, start_date=start_date, end_date=end_date
-    )
 
-    processor.write_csv(records, Path(output))
-    click.echo(f"Successfully generated {output} with {len(records)} records")
+    # Determine what to generate
+    generate_merges = not commits_only
+    generate_commits = not merges_only
+
+    if generate_merges:
+        merge_records = processor.process_merge_requests(
+            users_file=users_path, start_date=start_date, end_date=end_date
+        )
+        processor.write_csv(merge_records, Path(merges_output))
+        click.echo(
+            f"Successfully generated {merges_output} with {len(merge_records)} merge records"
+        )
+
+    if generate_commits:
+        commit_records = processor.process_commits(
+            users_file=users_path, start_date=start_date, end_date=end_date, group_list=group_list
+        )
+        processor.write_commit_csv(commit_records, Path(commits_output))
+        click.echo(
+            f"Successfully generated {commits_output} with {len(commit_records)} commit records"
+        )
+
+
+def _process_and_generate_reports_with_config(
+    client: GitLabClient,
+    users_config: dict,
+    start_date: date,
+    end_date: date,
+    merges_output: str,
+    commits_output: str,
+    merges_only: bool,
+    commits_only: bool,
+    groups_config: list[dict[str, Any]] | None,
+    verbose: bool,
+) -> None:
+    """Process merge requests and/or commits using config data directly."""
+    processor = DataProcessor(client, verbose=verbose)
+
+    # Determine what to generate
+    generate_merges = not commits_only
+    generate_commits = not merges_only
+
+    if generate_merges:
+        merge_records = processor.process_merge_requests_with_config(
+            users_config=users_config, start_date=start_date, end_date=end_date
+        )
+        processor.write_csv(merge_records, Path(merges_output))
+        click.echo(
+            f"Successfully generated {merges_output} with {len(merge_records)} merge records"
+        )
+
+    if generate_commits:
+        commit_records = processor.process_commits_with_config(
+            users_config=users_config,
+            start_date=start_date,
+            end_date=end_date,
+            groups_config=groups_config,
+        )
+        processor.write_commit_csv(commit_records, Path(commits_output))
+        click.echo(
+            f"Successfully generated {commits_output} with {len(commit_records)} commit records"
+        )
 
 
 @click.command()
@@ -153,14 +273,37 @@ def _process_and_generate_report(
 @click.option(
     "--users-file",
     envvar="GITLAB_USERS_FILE",
-    default="users.json",
-    help="Path to users JSON file (default: users.json, or set GITLAB_USERS_FILE env var)",
+    help="Path to users JSON file (overrides config/users.json, or set GITLAB_USERS_FILE env var)",
 )
 @click.option(
-    "--output",
-    envvar="GITLAB_OUTPUT_FILE",
+    "--single-user",
+    help="Process commits/merges for a single GitLab username (bypasses users file)",
+)
+@click.option(
+    "--groups",
+    help="Comma-separated list of GitLab groups to limit search (overrides config/groups.json)",
+)
+@click.option(
+    "--merges-output",
+    envvar="GITLAB_MERGES_OUTPUT",
+    default="outputs/gitlab_merges.csv",
+    help="Output CSV file for merges (default: outputs/gitlab_merges.csv)",
+)
+@click.option(
+    "--commits-output",
+    envvar="GITLAB_COMMITS_OUTPUT",
     default="outputs/gitlab_commits.csv",
-    help="Output CSV file path (default: outputs/gitlab_commits.csv, or set GITLAB_OUTPUT_FILE)",
+    help="Output CSV file for commits (default: outputs/gitlab_commits.csv)",
+)
+@click.option(
+    "--merges-only",
+    is_flag=True,
+    help="Generate only merge requests CSV (faster)",
+)
+@click.option(
+    "--commits-only",
+    is_flag=True,
+    help="Generate only commits CSV (faster)",
 )
 @click.option(
     "--discover-users",
@@ -178,11 +321,16 @@ def main(
     date_from: str,
     date_to: str,
     users_file: str,
-    output: str,
+    single_user: str,
+    groups: str,
+    merges_output: str,
+    commits_output: str,
+    merges_only: bool,
+    commits_only: bool,
     discover_users: bool,
     verbose: bool,
 ) -> None:
-    """Generate CSV reports of GitLab merge requests."""
+    """Generate CSV reports of GitLab merge requests and commits."""
     try:
         _setup_logging(verbose)
         _validate_required_params(token, date_from, date_to)
@@ -195,14 +343,60 @@ def main(
             _handle_user_discovery(client)
             return
 
-        # Handle users file - auto-populate if missing
-        users_path = Path(users_file)
-        if not users_path.exists():
-            _handle_missing_users_file(client, users_path)
-            return
+        # Validate mutually exclusive flags
+        if merges_only and commits_only:
+            click.echo("Error: --merges-only and --commits-only cannot be used together", err=True)
+            sys.exit(1)
 
-        # Process data and generate report
-        _process_and_generate_report(client, users_path, start_date, end_date, output, verbose)
+        # Initialize configuration loader
+        config_loader = ConfigLoader(verbose=verbose)
+        config_loader.ensure_config_dir_exists()
+
+        # Load groups configuration (CLI flags override config files)
+        groups_config = config_loader.load_groups_config(groups)
+
+        # Handle single user mode vs users file mode
+        if single_user:
+            _process_single_user(
+                client,
+                single_user,
+                start_date,
+                end_date,
+                merges_output,
+                commits_output,
+                merges_only,
+                commits_only,
+                groups_config,
+                verbose,
+            )
+        else:
+            # Load users configuration (CLI flag overrides config file)
+            users_config = config_loader.load_users_config(users_file)
+
+            if not users_config.get("users"):
+                # Auto-discover users if config is empty
+                if not users_file:
+                    # Use default config location for auto-population
+                    users_path = config_loader.config_dir / "users.json"
+                else:
+                    users_path = Path(users_file)
+
+                _handle_missing_users_file(client, users_path)
+                return
+
+            # Process data and generate reports using config
+            _process_and_generate_reports_with_config(
+                client,
+                users_config,
+                start_date,
+                end_date,
+                merges_output,
+                commits_output,
+                merges_only,
+                commits_only,
+                groups_config,
+                verbose,
+            )
 
     except GitLabTrackerError as e:
         click.echo(f"Error: {e}", err=True)

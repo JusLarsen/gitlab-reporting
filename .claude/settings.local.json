@@ -13,7 +13,9 @@
       "Bash(git commit:*)",
       "Bash(python test:*)",
       "Bash(git checkout:*)",
-      "Bash(uv add:*)"
+      "Bash(uv add:*)",
+      "WebFetch(domain:docs.gitlab.com)",
+      "WebSearch"
     ],
     "deny": [],
     "ask": []
