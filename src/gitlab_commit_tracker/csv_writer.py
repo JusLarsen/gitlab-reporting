@@ -112,7 +112,9 @@ class CSVWriter:
                     )
 
             if self.verbose:
-                self.logger.info(f"Successfully wrote {len(records)} commit records to {output_file}")
+                self.logger.info(
+                    f"Successfully wrote {len(records)} commit records to {output_file}"
+                )
 
         except Exception as e:
             raise ValidationError(f"Error writing commit CSV file: {e}")

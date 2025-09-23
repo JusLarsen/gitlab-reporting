@@ -91,7 +91,11 @@ class DataProcessor:
         return records
 
     def process_commits(
-        self, users_file: Path, start_date: date, end_date: date, group_list: list[str] | None = None
+        self,
+        users_file: Path,
+        start_date: date,
+        end_date: date,
+        group_list: list[str] | None = None,
     ) -> list[IndividualCommitRecord]:
         """Process commits and return CSV records."""
 
@@ -111,9 +115,7 @@ class DataProcessor:
             console=self.console,
             transient=True,
         ) as progress:
-            task = progress.add_task(
-                f"Fetching commits for {len(usernames)} users...", total=None
-            )
+            task = progress.add_task(f"Fetching commits for {len(usernames)} users...", total=None)
 
             commits = self.gitlab_client.get_commits_sync(
                 usernames=usernames, start_date=start_date, end_date=end_date
@@ -139,9 +141,7 @@ class DataProcessor:
                 self.logger.warning(f"User '{username}' not found in configuration file")
 
         if self.verbose:
-            self.logger.info(
-                f"Processed {len(commits)} commits into {len(records)} records"
-            )
+            self.logger.info(f"Processed {len(commits)} commits into {len(records)} records")
             if unknown_users:
                 self.logger.info(f"Found {len(unknown_users)} users not in configuration")
 
@@ -160,7 +160,7 @@ class DataProcessor:
             user = User(
                 username=username,
                 resource_category=user_data.get("resource_category", "Unknown"),
-                team=user_data.get("team", "Unknown")
+                team=user_data.get("team", "Unknown"),
             )
             users_dict[username] = user
 
@@ -214,7 +214,11 @@ class DataProcessor:
         return records
 
     def process_commits_with_config(
-        self, users_config: dict, start_date: date, end_date: date, groups_config: list[dict[str, Any]] | None = None
+        self,
+        users_config: dict,
+        start_date: date,
+        end_date: date,
+        groups_config: list[dict[str, Any]] | None = None,
     ) -> list[IndividualCommitRecord]:
         """Process commits using config data directly."""
         from .models import User
@@ -226,7 +230,7 @@ class DataProcessor:
             user = User(
                 username=username,
                 resource_category=user_data.get("resource_category", "Unknown"),
-                team=user_data.get("team", "Unknown")
+                team=user_data.get("team", "Unknown"),
             )
             users_dict[username] = user
 
@@ -243,12 +247,13 @@ class DataProcessor:
             console=self.console,
             transient=True,
         ) as progress:
-            task = progress.add_task(
-                f"Fetching commits for {len(usernames)} users...", total=None
-            )
+            task = progress.add_task(f"Fetching commits for {len(usernames)} users...", total=None)
 
             commits = self.gitlab_client.get_commits_sync(
-                usernames=usernames, start_date=start_date, end_date=end_date, groups_config=groups_config
+                usernames=usernames,
+                start_date=start_date,
+                end_date=end_date,
+                groups_config=groups_config,
             )
 
             progress.update(task, completed=True)
@@ -271,9 +276,7 @@ class DataProcessor:
                 self.logger.warning(f"User '{username}' not found in configuration")
 
         if self.verbose:
-            self.logger.info(
-                f"Processed {len(commits)} commits into {len(records)} records"
-            )
+            self.logger.info(f"Processed {len(commits)} commits into {len(records)} records")
             if unknown_users:
                 self.logger.info(f"Found {len(unknown_users)} users not in configuration")
 

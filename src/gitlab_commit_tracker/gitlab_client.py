@@ -4,14 +4,17 @@ from datetime import date
 from typing import Any
 
 from .commit_client import GitLabCommitClient
-from .constants import DEFAULT_GITLAB_API_URL, DEFAULT_GITLAB_URL
+from .constants import DEFAULT_GITLAB_URL
 from .merge_request_client import GitLabMergeRequestClient
 from .models import Commit, MergeRequest
 from .user_discovery import GitLabUserDiscovery
 
 
 class GitLabClient:
-    """Facade client for GitLab operations combining user discovery, merge request and commit fetching."""
+    """Facade client for GitLab operations.
+
+    Combines user discovery, merge request and commit fetching.
+    """
 
     def __init__(
         self,
@@ -36,7 +39,11 @@ class GitLabClient:
         return self.merge_request_client.get_merge_requests_sync(usernames, start_date, end_date)
 
     def get_commits_sync(
-        self, usernames: list[str], start_date: date, end_date: date, groups_config: list[dict[str, Any]] | None = None
+        self,
+        usernames: list[str],
+        start_date: date,
+        end_date: date,
+        groups_config: list[dict[str, Any]] | None = None,
     ) -> list[Commit]:
         """Synchronous wrapper for get_commits."""
         return self.commit_client.get_commits_sync(usernames, start_date, end_date, groups_config)

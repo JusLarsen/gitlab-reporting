@@ -29,7 +29,7 @@ class GitLabCommitClient:
         verbose: bool = False,
     ):
         self.token = token
-        self.base_url = base_url.rstrip('/')
+        self.base_url = base_url.rstrip("/")
         self.logger = logging.getLogger(__name__)
         self.verbose = verbose
 
@@ -38,7 +38,9 @@ class GitLabCommitClient:
             "Content-Type": "application/json",
         }
 
-    async def _make_request(self, endpoint: str, params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    async def _make_request(
+        self, endpoint: str, params: dict[str, Any] | None = None
+    ) -> list[dict[str, Any]]:
         """Make paginated REST API request and return all results."""
         all_results = []
         page = 1
@@ -83,8 +85,10 @@ class GitLabCommitClient:
 
         return all_results
 
-    async def _get_accessible_projects(self, groups_config: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
-        """Get all projects the user has access to, optionally filtered by groups with exclusions."""
+    async def _get_accessible_projects(
+        self, groups_config: list[dict[str, Any]] | None = None
+    ) -> list[dict[str, Any]]:
+        """Get all projects the user has access to, optionally filtered by groups."""
         if groups_config:
             # Fetch projects from specific groups with per-group exclusions
             all_projects = []
@@ -97,13 +101,16 @@ class GitLabCommitClient:
                 if self.verbose:
                     self.logger.info(f"Fetching projects from group: {group_name}")
 
-                group_projects = await self._make_request(f"/groups/{group_name}/projects", {"simple": True, "include_subgroups": True})
+                group_projects = await self._make_request(
+                    f"/groups/{group_name}/projects", {"simple": True, "include_subgroups": True}
+                )
 
                 # Filter out excluded paths for this group
                 if excluded_paths:
                     original_count = len(group_projects)
                     group_projects = [
-                        project for project in group_projects
+                        project
+                        for project in group_projects
                         if not any(
                             excluded_path in project.get("path_with_namespace", "")
                             for excluded_path in excluded_paths
@@ -113,16 +120,23 @@ class GitLabCommitClient:
                     total_excluded += group_excluded
 
                     if self.verbose and group_excluded > 0:
-                        self.logger.info(f"Group '{group_name}' excluded {group_excluded} projects matching: {excluded_paths}")
+                        self.logger.info(
+                            f"Group '{group_name}' excluded {group_excluded} projects "
+                            f"matching: {excluded_paths}"
+                        )
 
                 all_projects.extend(group_projects)
 
                 if self.verbose:
-                    self.logger.info(f"Found {len(group_projects)} active projects in group '{group_name}'")
+                    self.logger.info(
+                        f"Found {len(group_projects)} active projects in group '{group_name}'"
+                    )
 
             if self.verbose:
                 group_names = [g["name"] for g in groups_config]
-                self.logger.info(f"Found {len(all_projects)} total projects across {len(group_names)} groups")
+                self.logger.info(
+                    f"Found {len(all_projects)} total projects across {len(group_names)} groups"
+                )
                 if total_excluded > 0:
                     self.logger.info(f"Filtered out {total_excluded} excluded projects")
 
@@ -157,7 +171,9 @@ class GitLabCommitClient:
         }
 
         try:
-            commit_data = await self._make_request(f"/projects/{project_id}/repository/commits", params)
+            commit_data = await self._make_request(
+                f"/projects/{project_id}/repository/commits", params
+            )
 
             for commit in commit_data:
                 try:
@@ -180,11 +196,15 @@ class GitLabCommitClient:
                     )
 
                 except (KeyError, ValueError) as e:
-                    self.logger.warning(f"Failed to parse commit {commit.get('id', 'unknown')}: {e}")
+                    self.logger.warning(
+                        f"Failed to parse commit {commit.get('id', 'unknown')}: {e}"
+                    )
                     continue
 
         except GitLabAPIError as e:
-            self.logger.warning(f"Failed to fetch commits for project {project_name} ({project_id}): {e}")
+            self.logger.warning(
+                f"Failed to fetch commits for project {project_name} ({project_id}): {e}"
+            )
 
         return commits
 
@@ -213,14 +233,20 @@ class GitLabCommitClient:
                     display_name = username
 
                 if self.verbose:
-                    self.logger.info(f"Resolved username '{username}' to display name '{display_name}'")
+                    self.logger.info(
+                        f"Resolved username '{username}' to display name '{display_name}'"
+                    )
                 return display_name
             else:
-                self.logger.warning(f"User '{username}' not found in GitLab, using username as fallback")
+                self.logger.warning(
+                    f"User '{username}' not found in GitLab, using username as fallback"
+                )
                 return username
 
         except (httpx.RequestError, GitLabAPIError) as e:
-            self.logger.warning(f"API error getting display name for '{username}', using username: {e}")
+            self.logger.warning(
+                f"API error getting display name for '{username}', using username: {e}"
+            )
             return username
         except Exception as e:
             self.logger.error(f"Unexpected error resolving display name for '{username}': {e}")
@@ -228,7 +254,11 @@ class GitLabCommitClient:
             return username
 
     async def get_commits(
-        self, usernames: list[str], start_date: date, end_date: date, groups_config: list[dict[str, Any]] | None = None
+        self,
+        usernames: list[str],
+        start_date: date,
+        end_date: date,
+        groups_config: list[dict[str, Any]] | None = None,
     ) -> list[Commit]:
         """Get all commits for the specified users within the date range."""
         all_commits = []
@@ -238,7 +268,8 @@ class GitLabCommitClient:
 
         # For each user, check commits in all projects
         # TODO: Consider performance optimization - currently makes N API calls for user resolution.
-        # Could batch user lookups if GitLab API supports it, or implement caching for repeated runs.
+        # Could batch user lookups if GitLab API supports it, or implement caching for repeated
+        # runs.
         for username in usernames:
             user_commits = []
 
@@ -269,7 +300,11 @@ class GitLabCommitClient:
         return all_commits
 
     def get_commits_sync(
-        self, usernames: list[str], start_date: date, end_date: date, groups_config: list[dict[str, Any]] | None = None
+        self,
+        usernames: list[str],
+        start_date: date,
+        end_date: date,
+        groups_config: list[dict[str, Any]] | None = None,
     ) -> list[Commit]:
         """Synchronous wrapper for get_commits."""
         return asyncio.run(self.get_commits(usernames, start_date, end_date, groups_config))

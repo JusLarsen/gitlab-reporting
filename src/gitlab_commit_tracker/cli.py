@@ -136,11 +136,7 @@ def _process_single_user(
     processor = DataProcessor(client, verbose=verbose)
 
     # Create a temporary user with unknown resource category and team
-    single_user_data = User(
-        username=username,
-        resource_category="Unknown",
-        team="Unknown"
-    )
+    single_user_data = User(username=username, resource_category="Unknown", team="Unknown")
 
     # Determine what to generate
     generate_merges = not commits_only
@@ -157,7 +153,10 @@ def _process_single_user(
             merge_records.append(record)
 
         processor.write_csv(merge_records, Path(merges_output))
-        click.echo(f"Successfully generated {merges_output} with {len(merge_records)} merge records for {username}")
+        click.echo(
+            f"Successfully generated {merges_output} with "
+            f"{len(merge_records)} merge records for {username}"
+        )
 
     if generate_commits:
         # Get commits for single user
@@ -170,7 +169,10 @@ def _process_single_user(
             commit_records.append(record)
 
         processor.write_commit_csv(commit_records, Path(commits_output))
-        click.echo(f"Successfully generated {commits_output} with {len(commit_records)} commit records for {username}")
+        click.echo(
+            f"Successfully generated {commits_output} with "
+            f"{len(commit_records)} commit records for {username}"
+        )
 
 
 def _process_and_generate_reports(
@@ -197,14 +199,18 @@ def _process_and_generate_reports(
             users_file=users_path, start_date=start_date, end_date=end_date
         )
         processor.write_csv(merge_records, Path(merges_output))
-        click.echo(f"Successfully generated {merges_output} with {len(merge_records)} merge records")
+        click.echo(
+            f"Successfully generated {merges_output} with {len(merge_records)} merge records"
+        )
 
     if generate_commits:
         commit_records = processor.process_commits(
             users_file=users_path, start_date=start_date, end_date=end_date, group_list=group_list
         )
         processor.write_commit_csv(commit_records, Path(commits_output))
-        click.echo(f"Successfully generated {commits_output} with {len(commit_records)} commit records")
+        click.echo(
+            f"Successfully generated {commits_output} with {len(commit_records)} commit records"
+        )
 
 
 def _process_and_generate_reports_with_config(
@@ -231,14 +237,21 @@ def _process_and_generate_reports_with_config(
             users_config=users_config, start_date=start_date, end_date=end_date
         )
         processor.write_csv(merge_records, Path(merges_output))
-        click.echo(f"Successfully generated {merges_output} with {len(merge_records)} merge records")
+        click.echo(
+            f"Successfully generated {merges_output} with {len(merge_records)} merge records"
+        )
 
     if generate_commits:
         commit_records = processor.process_commits_with_config(
-            users_config=users_config, start_date=start_date, end_date=end_date, groups_config=groups_config
+            users_config=users_config,
+            start_date=start_date,
+            end_date=end_date,
+            groups_config=groups_config,
         )
         processor.write_commit_csv(commit_records, Path(commits_output))
-        click.echo(f"Successfully generated {commits_output} with {len(commit_records)} commit records")
+        click.echo(
+            f"Successfully generated {commits_output} with {len(commit_records)} commit records"
+        )
 
 
 @click.command()
@@ -345,8 +358,16 @@ def main(
         # Handle single user mode vs users file mode
         if single_user:
             _process_single_user(
-                client, single_user, start_date, end_date,
-                merges_output, commits_output, merges_only, commits_only, groups_config, verbose
+                client,
+                single_user,
+                start_date,
+                end_date,
+                merges_output,
+                commits_output,
+                merges_only,
+                commits_only,
+                groups_config,
+                verbose,
             )
         else:
             # Load users configuration (CLI flag overrides config file)
@@ -365,8 +386,16 @@ def main(
 
             # Process data and generate reports using config
             _process_and_generate_reports_with_config(
-                client, users_config, start_date, end_date,
-                merges_output, commits_output, merges_only, commits_only, groups_config, verbose
+                client,
+                users_config,
+                start_date,
+                end_date,
+                merges_output,
+                commits_output,
+                merges_only,
+                commits_only,
+                groups_config,
+                verbose,
             )
 
     except GitLabTrackerError as e:

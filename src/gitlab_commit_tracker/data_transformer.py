@@ -46,7 +46,7 @@ class DataTransformer:
         quarter = self.calculate_quarter(commit_date)
 
         # Get day of week and hour
-        day_of_week = commit.committed_at.strftime('%A')  # Full day name (Monday, Tuesday, etc.)
+        day_of_week = commit.committed_at.strftime("%A")  # Full day name (Monday, Tuesday, etc.)
         hour_of_day = commit.committed_at.hour  # 0-23
 
         return IndividualCommitRecord(

@@ -14,16 +14,15 @@ load_dotenv(".env.local")
 class UserDataFetcher:
     """Fetch user-level data using GitLab REST API."""
 
-    def __init__(self, token: str, base_url: str = "https://gitlab.com/api/v4", verbose: bool = False):
+    def __init__(
+        self, token: str, base_url: str = "https://gitlab.com/api/v4", verbose: bool = False
+    ):
         self.token = token
-        self.base_url = base_url.rstrip('/')
+        self.base_url = base_url.rstrip("/")
         self.verbose = verbose
         self.logger = logging.getLogger(__name__)
 
-        self.client = httpx.Client(
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=30.0
-        )
+        self.client = httpx.Client(headers={"Authorization": f"Bearer {token}"}, timeout=30.0)
 
     def get_user_details(self, username: str) -> dict[str, Any] | None:
         """Get detailed user information via REST API."""
@@ -104,7 +103,9 @@ def main():
             activity = fetcher.get_user_activity(user_info["id"])
             print(f"\nRecent activity ({len(activity)} events):")
             for event in activity[:5]:  # Show first 5 events
-                print(f"- {event.get('action_name', 'unknown')} on {event.get('created_at', 'unknown')}")
+                action_name = event.get('action_name', 'unknown')
+                created_at = event.get('created_at', 'unknown')
+                print(f"- {action_name} on {created_at}")
         else:
             print(f"User '{username}' not found")
 

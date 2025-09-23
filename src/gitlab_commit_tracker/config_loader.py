@@ -29,20 +29,25 @@ class ConfigLoader:
             return {"users": []}
 
         try:
-            with open(users_path, "r") as f:
+            with open(users_path) as f:
                 config = json.load(f)
                 if self.verbose:
-                    self.logger.info(f"Loaded {len(config.get('users', []))} users from {users_path}")
+                    self.logger.info(
+                        f"Loaded {len(config.get('users', []))} users from {users_path}"
+                    )
                 return config
         except (json.JSONDecodeError, FileNotFoundError) as e:
             self.logger.error(f"Failed to load users config from {users_path}: {e}")
             return {"users": []}
 
     def load_groups_config(self, groups_cli: str | None = None) -> list[dict[str, Any]] | None:
-        """Load groups configuration with per-group excluded paths. Returns list of group configs or None."""
+        """Load groups configuration with per-group excluded paths.
+
+        Returns list of group configs or None.
+        """
         if groups_cli:
             # CLI override provided - parse comma-separated list
-            groups = [g.strip() for g in groups_cli.split(',')]
+            groups = [g.strip() for g in groups_cli.split(",")]
             if self.verbose:
                 self.logger.info(f"Using groups from CLI: {groups}")
             # Return simple format for CLI groups (no exclusions)
@@ -52,11 +57,13 @@ class ConfigLoader:
         groups_path = self.config_dir / "groups.json"
         if not groups_path.exists():
             if self.verbose:
-                self.logger.info(f"No groups config file found at {groups_path}, using all accessible projects")
+                self.logger.info(
+                    f"No groups config file found at {groups_path}, using all accessible projects"
+                )
             return None
 
         try:
-            with open(groups_path, "r") as f:
+            with open(groups_path) as f:
                 config = json.load(f)
                 groups = config.get("groups", [])
 
@@ -74,7 +81,9 @@ class ConfigLoader:
                     self.logger.info(f"Loaded groups from config file: {group_names}")
                     for group in groups:
                         if group.get("excluded_paths"):
-                            self.logger.info(f"Group '{group['name']}' excludes: {group['excluded_paths']}")
+                            self.logger.info(
+                                f"Group '{group['name']}' excludes: {group['excluded_paths']}"
+                            )
 
                 return groups
         except (json.JSONDecodeError, FileNotFoundError) as e:
