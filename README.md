@@ -1,6 +1,6 @@
-# GitLab Commit Tracker
+# GitLab Analytics
 
-A Python CLI tool that generates CSV reports of merged GitLab merge requests, organized by developer, project, and branch for any date range.
+A Python CLI tool that generates CSV reports of GitLab merge requests and commits, organized by developer, project, and branch for any date range. Track both merged merge requests and individual commit activity across your GitLab projects.
 
 ## Installation
 
@@ -36,8 +36,9 @@ GITLAB_DATE_FROM=2024-01-01
 GITLAB_DATE_TO=2024-12-31
 
 # Optional: Default file paths
-GITLAB_USERS_FILE=users.json
-GITLAB_OUTPUT_FILE=outputs/gitlab_commits.csv
+GITLAB_USERS_FILE=config/users.json
+GITLAB_MERGES_OUTPUT=outputs/gitlab_merges.csv
+GITLAB_COMMITS_OUTPUT=outputs/gitlab_commits.csv
 
 # Optional: Enable verbose logging
 GITLAB_VERBOSE=true

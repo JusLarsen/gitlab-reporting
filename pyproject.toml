@@ -26,7 +26,8 @@ dev = [
 ]
 
 [project.scripts]
-gitlab-commit-tracker = "gitlab_commit_tracker.cli:main"
+gitlab-analytics = "gitlab_commit_tracker.cli:main"
+gitlab-user-data = "gitlab_commit_tracker.user_data_fetcher:main"
 
 [build-system]
 requires = ["hatchling"]

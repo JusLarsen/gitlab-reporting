@@ -1,0 +1,14 @@
+{
+  "groups": [
+    {
+      "name": "apption-labs",
+      "excluded_paths": []
+    },
+    {
+      "name": "traeger-grills",
+      "excluded_paths": [
+        "zzz-graveyard"
+      ]
+    }
+  ]
+}
